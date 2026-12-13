@@ -113,6 +113,7 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import java.text.NumberFormat
@@ -183,15 +184,23 @@ fun EkoSprintScreen(viewModel: GameViewModel) {
   val focusRequester = remember { FocusRequester() }
   var webViewRef by remember { mutableStateOf<WebView?>(null) }
   var pageLoaded by remember { mutableStateOf(false) }
+  val appContext = androidx.compose.ui.platform.LocalContext.current
+  val isFirebaseReady = remember(appContext) { FirebaseApp.getApps(appContext).isNotEmpty() }
   var showLeaderboard by rememberSaveable { mutableStateOf(false) }
-  var signedInUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+  var signedInUser by remember(isFirebaseReady) {
+    mutableStateOf(if (isFirebaseReady) Firebase.auth.currentUser else null)
+  }
 
-  DisposableEffect(Unit) {
-    val listener = FirebaseAuth.AuthStateListener { auth ->
-      signedInUser = auth.currentUser
+  DisposableEffect(isFirebaseReady) {
+    if (!isFirebaseReady) {
+      onDispose {}
+    } else {
+      val listener = FirebaseAuth.AuthStateListener { auth ->
+        signedInUser = auth.currentUser
+      }
+      Firebase.auth.addAuthStateListener(listener)
+      onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
-    Firebase.auth.addAuthStateListener(listener)
-    onDispose { Firebase.auth.removeAuthStateListener(listener) }
   }
 
   val activeUser = signedInUser

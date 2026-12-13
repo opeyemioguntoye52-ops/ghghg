@@ -93,6 +93,7 @@ import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import java.text.NumberFormat
@@ -124,21 +125,33 @@ fun LeaderboardScreen(
   val numberFormatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
   val timeFormatter = remember { SimpleDateFormat("MMM dd • HH:mm", Locale.US) }
 
+  val isFirebaseReady = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
   var selectedTab by rememberSaveable { mutableStateOf(ScheduleBoardTab.LOCAL) }
-  var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+  var currentUser by remember(isFirebaseReady) {
+    mutableStateOf(if (isFirebaseReady) Firebase.auth.currentUser else null)
+  }
   var authError by remember { mutableStateOf<String?>(null) }
   var attemptedSilentSignIn by rememberSaveable { mutableStateOf(false) }
 
-  DisposableEffect(Unit) {
-    val listener = FirebaseAuth.AuthStateListener { auth ->
-      currentUser = auth.currentUser
+  DisposableEffect(isFirebaseReady) {
+    if (!isFirebaseReady) {
+      onDispose {}
+    } else {
+      val listener = FirebaseAuth.AuthStateListener { auth ->
+        currentUser = auth.currentUser
+      }
+      Firebase.auth.addAuthStateListener(listener)
+      onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
-    Firebase.auth.addAuthStateListener(listener)
-    onDispose { Firebase.auth.removeAuthStateListener(listener) }
   }
 
-  LaunchedEffect(selectedTab, currentUser) {
-    if (selectedTab == ScheduleBoardTab.GLOBAL && currentUser == null && !attemptedSilentSignIn) {
+  LaunchedEffect(selectedTab, currentUser, isFirebaseReady) {
+    if (
+      isFirebaseReady &&
+        selectedTab == ScheduleBoardTab.GLOBAL &&
+        currentUser == null &&
+        !attemptedSilentSignIn
+    ) {
       attemptedSilentSignIn = true
       attemptAutoSignIn(
         context = context,
@@ -298,7 +311,20 @@ fun LeaderboardScreen(
         }
         ScheduleBoardTab.GLOBAL -> {
           val user = currentUser
-          if (user == null) {
+          if (!isFirebaseReady) {
+            Surface(
+              modifier = Modifier.weight(1f).fillMaxWidth(),
+              shape = RoundedCornerShape(16.dp),
+              color = BoardPanel,
+              border = BorderStroke(1.dp, Color(0xFF283144)),
+            ) {
+              BoardEmptyState(
+                title = "GLOBAL DISPATCH UNAVAILABLE IN THIS BUILD",
+                body =
+                  "This APK was built without Firebase google-services.json. Use the Local Terminal tab here, or download the full APK from AI Studio Settings.",
+              )
+            }
+          } else if (user == null) {
             GlobalBoardAuthGate(
               authError = authError,
               onAuthSuccess = {

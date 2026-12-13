@@ -41,6 +41,17 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
+      - name: Ensure Google Services config for CI
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ ! -f "app/google-services.json" ]; then
+            mkdir -p app/src/debug/res/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="default_web_client_id" translatable="false">missing-google-services-json</string>\n</resources>\n' > app/src/debug/res/values/ci_google_services_fallback.xml
+          fi
+
       - name: Ensure debug keystore exists
         run: |
           if [ -f "debug.keystore.base64" ]; then
@@ -61,9 +72,9 @@ jobs:
         run: |
           if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
             chmod +x gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            ./gradlew :app:assembleDebug --no-daemon
           else
-            gradle :app:assembleDebug --no-daemon --stacktrace
+            gradle :app:assembleDebug --no-daemon
           fi
 
       - name: Rename APK for download
