@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Global Lagos Expressway runner record published per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this leaderboard entry."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Runner display name shown on the schedule board (1 to 40 chars)."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest run score achieved by the runner (>= 0)."
+        },
+        "bestDistanceMeters": {
+          "type": "integer",
+          "description": "Best distance covered in meters (>= 0)."
+        },
+        "bestNaira": {
+          "type": "integer",
+          "description": "Highest Naira notes/coins collected in a best run (>= 0)."
+        },
+        "topSpeedKmh": {
+          "type": "integer",
+          "description": "Peak running speed in km/h (>= 0)."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total completed runs logged by the runner (>= 0)."
+        },
+        "routeTag": {
+          "type": "string",
+          "enum": ["OSHODI", "3MB", "CMS", "EKO"],
+          "description": "Lagos route code badge earned by the runner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was first created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "bestScore",
+        "bestDistanceMeters",
+        "bestNaira",
+        "topSpeedKmh",
+        "totalRuns",
+        "routeTag",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Global leaderboard entries keyed by authenticated user UID for Eko Sprint."
+    }
+  }
+}

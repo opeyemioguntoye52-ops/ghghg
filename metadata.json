@@ -1,0 +1,6 @@
+{
+  "name": "Eko Sprint",
+  "description": "3D endless runner on a golden-hour Lagos expressway inspired by Third Mainland Bridge and Oshodi-Apapa Expressway.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
